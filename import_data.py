@@ -24,4 +24,11 @@ A period where the middle class stays constant after a period of rapid growth sh
 
 If home prices keep climbing sharply during decades when the middle-class share is flat or shrinking (which has happened in parts of the U.S. since 2000), 
 then another factor—like credit expansion, falling interest rates, investor demand, or supply constraints—is driving prices past the middle-class ceiling.
+
+Sources: Mankiw & Weil (1989): The classic paper behind the demographic demand-saturation hypothesis ("The Baby Boom, the Baby Bust, and the Housing Market"), 
+Lee, J. (2023) — Demographic Shifts, Macroprudential Policies, and House Prices (International Journal of Central Banking), Berisha, E. (2021) — Income Inequality and House Prices Across U.S. States
 '''
+
+import pandas as pd 
+
+Share_of_Aggregate_Income_Received_by_Household_Income_Quintile = pd.read_csv("h02ar.csv")
