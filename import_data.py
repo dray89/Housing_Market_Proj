@@ -36,8 +36,22 @@ def import_household_income_distribution():
         .str.replace(r'\s*\(.*?\)', '', regex=True)
         .str.strip()
     )
-    #return Household_Income_Distribution[["year", "lowest_quintile", "middle_class", "highest_quintile", "top 5_percent"]]
-    return Household_Income_Distribution
+    Household_Income_Distribution["middle_class"] = Household_Income_Distribution[
+        ["25,000_to_34,999", "35,000_to_49,999", "50,000_to_74,999"]
+    ].sum(axis=1)
+    Household_Income_Distribution["lower_class"] = Household_Income_Distribution[
+        ["under_15,000", "15,000_to_24,999"]
+    ].sum(axis=1)
+    Household_Income_Distribution["upper_middle_class"] = Household_Income_Distribution[
+        ["75,000_to_99,999"]
+    ].sum(axis=1)
+    Household_Income_Distribution["upper_class"] = Household_Income_Distribution[
+        ["100,000_to_149,999", "150,000_to_199,999", "200,000_and_over"]
+    ].sum(axis=1)
+
+    return Household_Income_Distribution[["year", "lower_class", "middle_class", "upper_middle_class", "upper_class"]]
+   
+
 
 if __name__ == "__main__":
     #df1 = import_share_agg_income_received_by_household_income_quintile()
