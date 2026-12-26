@@ -369,6 +369,7 @@ if __name__ == "__main__":
     regression_with_upgrade_dummy(dhp, hid, m30us)
     regression_with_interaction(dhp, hid, m30us)
     alternate_interaction_regression(dhp, hid, m30us, houst1f)
+    alternate_interaction_regression_lags(dhp, hid, m30us, houst1f)
 
     shift_pattern_summary(hid)
     # cost to build a home
