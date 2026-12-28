@@ -412,12 +412,24 @@ def shift_pattern_summary(hid):
     print(summary.to_string(index=False))
     return summary
 
-def plot_housing_and_shift_regimes(hsn1f, houst1f, mspus, hid, save_path="housing_shift_regimes.png"):
-    """Plot HSN1F, HOUST1F, and MSPUS with labeled income shift-pattern years."""
+def plot_housing_and_shift_regimes(
+    hsn1f,
+    houst1f,
+    mspus,
+    hid,
+    mehoinusa672n,
+    mehoinusa646n,
+    loan_size,
+    save_path="housing_shift_regimes.png",
+):
+    """Plot HSN1F, HOUST1F, MSPUS, MEHOINUSA672N, MEHOINUSA646N, and loan size."""
     merged = (
         hsn1f[["year", "HSN1F"]]
         .merge(houst1f[["year", "HOUST1F"]], on="year", how="inner")
         .merge(mspus[["year", "MSPUS"]], on="year", how="inner")
+        .merge(mehoinusa672n[["year", "MEHOINUSA672N"]], on="year", how="left")
+        .merge(mehoinusa646n[["year", "MEHOINUSA646N"]], on="year", how="left")
+        .merge(loan_size[["year", "RCMFLOORIGLOANSIZEPCT50"]], on="year", how="left")
         .sort_values("year", ascending=True)
         .reset_index(drop=True)
     )
@@ -518,9 +530,33 @@ def plot_housing_and_shift_regimes(hsn1f, houst1f, mspus, hid, save_path="housin
     ax1.set_ylabel("Thousands of Units (SAAR)")
     ax1.grid(True, axis="y", linestyle=":", alpha=0.5)
 
-    # Right axis: MSPUS (median sales price in USD)
+    # Right axis: MSPUS, MEHOINUSA672N, MEHOINUSA646N, & RCMFLOORIGLOANSIZEPCT50 (USD)
     l3, = ax2.plot(merged["year"], merged["MSPUS"], color="#4b5563", linewidth=2.2, label="MSPUS (Median New Home Price)")
-    ax2.set_ylabel("Median Sales Price (USD)")
+    l4, = ax2.plot(
+        merged["year"],
+        merged["MEHOINUSA672N"],
+        color="#0d9488",
+        linewidth=2.2,
+        linestyle="-",
+        label="MEHOINUSA672N (Real Median HH Income, 2025 $)",
+    )
+    l5, = ax2.plot(
+        merged["year"],
+        merged["MEHOINUSA646N"],
+        color="#be185d",
+        linewidth=2.2,
+        linestyle="--",
+        label="MEHOINUSA646N (Nominal Median HH Income, Current $)",
+    )
+    l6, = ax2.plot(
+        merged["year"],
+        merged["RCMFLOORIGLOANSIZEPCT50"],
+        color="#92400e",
+        linewidth=2.3,
+        linestyle="-.",
+        label="RCMFLOORIGLOANSIZEPCT50 (Median Orig. Mortgage, Large Banks)",
+    )
+    ax2.set_ylabel("Dollars (USD)")
     ax2.yaxis.set_major_formatter(mtick.StrMethodFormatter("${x:,.0f}"))
 
     # Place combined legend below the plot so no lines or year labels are covered
@@ -528,6 +564,9 @@ def plot_housing_and_shift_regimes(hsn1f, houst1f, mspus, hid, save_path="housin
         l1,
         l2,
         l3,
+        l4,
+        l5,
+        l6,
         *[
             Patch(facecolor=r["color"], alpha=0.25, edgecolor=r["color"], label=r["label"])
             for r in regimes
@@ -537,14 +576,14 @@ def plot_housing_and_shift_regimes(hsn1f, houst1f, mspus, hid, save_path="housin
         handles=handles,
         loc="upper center",
         bbox_to_anchor=(0.5, -0.10),
-        ncol=4,
+        ncol=3,
         fontsize=9,
         framealpha=0.95,
     )
 
     plt.title(
-        "New Home Sales (HSN1F), Single-Family Starts (HOUST1F), and Prices (MSPUS)\n"
-        "with Income Shift Pattern Signals",
+        "New Home Sales (HSN1F), Single-Family Starts (HOUST1F), Prices (MSPUS),\n"
+        "Median Household Income (Real & Nominal), and Median Originated Mortgage",
         fontsize=13,
         pad=12,
     )
@@ -714,6 +753,101 @@ def import_WPUSI012011():
     annual_wpusi["percent_change_WPUSI012011"] = annual_wpusi["WPUSI012011"].pct_change() * 100
     return annual_wpusi
 
+
+def import_MEHOINUSA672N():
+    """Import FRED Real Median Household Income (MEHOINUSA672N).
+
+    Follows the Single Responsibility Principle (SRP): loads the annual CSV
+    (1984-2025, 2025 C-CPI-U dollars), extracts the integer year, and computes
+    year-over-year level and percent changes.
+
+    Returns
+    -------
+    pd.DataFrame
+        Annual DataFrame with columns ``year``, ``MEHOINUSA672N``,
+        ``diff_MEHOINUSA672N``, and ``percent_change_MEHOINUSA672N``,
+        sorted ascending by ``year``.
+    """
+    income = pd.read_csv("MEHOINUSA672N.csv", header=0)
+    income["observation_date"] = pd.to_datetime(income["observation_date"])
+    income["year"] = income["observation_date"].dt.year
+
+    annual_income = (
+        income[["year", "MEHOINUSA672N"]]
+        .sort_values("year", ascending=True)
+        .reset_index(drop=True)
+    )
+    annual_income["diff_MEHOINUSA672N"] = annual_income["MEHOINUSA672N"].diff()
+    annual_income["percent_change_MEHOINUSA672N"] = (
+        annual_income["MEHOINUSA672N"].pct_change() * 100
+    )
+    return annual_income
+
+
+def import_MEHOINUSA646N():
+    """Import FRED Nominal Median Household Income (MEHOINUSA646N).
+
+    Follows the Single Responsibility Principle (SRP): loads the annual CSV
+    (1984-2025, current dollars), extracts the integer year, and computes
+    year-over-year level and percent changes.
+
+    Returns
+    -------
+    pd.DataFrame
+        Annual DataFrame with columns ``year``, ``MEHOINUSA646N``,
+        ``diff_MEHOINUSA646N``, and ``percent_change_MEHOINUSA646N``,
+        sorted ascending by ``year``.
+    """
+    income = pd.read_csv("MEHOINUSA646N.csv", header=0)
+    income["observation_date"] = pd.to_datetime(income["observation_date"])
+    income["year"] = income["observation_date"].dt.year
+
+    annual_income = (
+        income[["year", "MEHOINUSA646N"]]
+        .sort_values("year", ascending=True)
+        .reset_index(drop=True)
+    )
+    annual_income["diff_MEHOINUSA646N"] = annual_income["MEHOINUSA646N"].diff()
+    annual_income["percent_change_MEHOINUSA646N"] = (
+        annual_income["MEHOINUSA646N"].pct_change() * 100
+    )
+    return annual_income
+
+
+def import_RCMFLOORIGLOANSIZEPCT50():
+    """Import and annualize FRED median mortgage origination size (RCMFLOORIGLOANSIZEPCT50).
+
+    Follows the Single Responsibility Principle (SRP): loads the quarterly
+    large-bank FR Y-14M series (Q3 2012-Q2 2026, U.S. dollars), averages the
+    quarters by calendar year, and computes year-over-year level and percent changes.
+
+    Returns
+    -------
+    pd.DataFrame
+        Annual DataFrame with columns ``year``, ``RCMFLOORIGLOANSIZEPCT50``,
+        ``diff_RCMFLOORIGLOANSIZEPCT50``, and
+        ``percent_change_RCMFLOORIGLOANSIZEPCT50``, sorted ascending by ``year``.
+    """
+    loans = pd.read_csv("RCMFLOORIGLOANSIZEPCT50.csv", header=0)
+    loans["observation_date"] = pd.to_datetime(loans["observation_date"])
+
+    annual_loans = (
+        loans.groupby(loans["observation_date"].dt.year, as_index=False)[
+            "RCMFLOORIGLOANSIZEPCT50"
+        ]
+        .mean()
+        .rename(columns={"observation_date": "year"})
+        .sort_values("year", ascending=True)
+        .reset_index(drop=True)
+    )
+    annual_loans["diff_RCMFLOORIGLOANSIZEPCT50"] = (
+        annual_loans["RCMFLOORIGLOANSIZEPCT50"].diff()
+    )
+    annual_loans["percent_change_RCMFLOORIGLOANSIZEPCT50"] = (
+        annual_loans["RCMFLOORIGLOANSIZEPCT50"].pct_change() * 100
+    )
+    return annual_loans
+
 def prepare_wpusi_regression_dataset(housing_prices, hid, houst1f, wpusi):
     """Merge and engineer features for the construction-materials OLS model.
 
@@ -870,6 +1004,127 @@ def regression_with_wpusi_only(housing_prices, hid, wpusi):
     print(model.summary())
     return model
 
+
+def prepare_wpusi_loan_dataset(housing_prices, hid, wpusi, loan_size):
+    """Merge and engineer features for the income-shifts + WPUSI012011 + loan-size model.
+
+    Follows the Single Responsibility Principle (SRP): handles only merging,
+    chronological sorting, creating ``lower_x_middle``, and dropping NaNs.
+
+    Parameters
+    ----------
+    housing_prices : pd.DataFrame
+        Annual MSPUS DataFrame with ``year`` and ``diff_housing_prices``.
+    hid : pd.DataFrame
+        Annual Census Table H-17 DataFrame with ``year``, ``diff_lower_class``,
+        and ``diff_middle_class``.
+    wpusi : pd.DataFrame
+        Annual WPUSI012011 DataFrame with ``year`` and
+        ``percent_change_WPUSI012011``.
+    loan_size : pd.DataFrame
+        Annual RCMFLOORIGLOANSIZEPCT50 DataFrame with ``year`` and
+        ``diff_RCMFLOORIGLOANSIZEPCT50``.
+
+    Returns
+    -------
+    pd.DataFrame
+        Cleaned, chronologically sorted modeling DataFrame with no NaN values.
+    """
+    merged = (
+        hid.merge(housing_prices, on="year", how="inner")
+           .merge(wpusi[["year", "percent_change_WPUSI012011"]], on="year", how="inner")
+           .merge(loan_size[["year", "diff_RCMFLOORIGLOANSIZEPCT50"]], on="year", how="inner")
+           .sort_values("year", ascending=True)
+           .reset_index(drop=True)
+    )
+    merged["lower_x_middle"] = merged["diff_lower_class"] * merged["diff_middle_class"]
+
+    needed_cols = [
+        "year",
+        "diff_housing_prices",
+        "diff_lower_class",
+        "diff_middle_class",
+        "lower_x_middle",
+        "percent_change_WPUSI012011",
+        "diff_RCMFLOORIGLOANSIZEPCT50",
+    ]
+    return merged[needed_cols].dropna().copy()
+
+
+def regression_with_wpusi_and_loan(housing_prices, hid, wpusi, loan_size):
+    """Regress diff_housing_prices on income shifts, WPUSI012011, and median loan size.
+
+    Follows the Single Responsibility Principle (SRP): delegates data
+    preparation to ``prepare_wpusi_loan_dataset`` and only fits, prints, and
+    returns the OLS model.
+
+    Parameters
+    ----------
+    housing_prices, hid, wpusi, loan_size : pd.DataFrame
+        Annual DataFrames passed to ``prepare_wpusi_loan_dataset``.
+
+    Returns
+    -------
+    statsmodels.regression.linear_model.RegressionResultsWrapper
+        Fitted statsmodels OLS result object.
+    """
+    reg_df = prepare_wpusi_loan_dataset(housing_prices, hid, wpusi, loan_size)
+
+    feature_cols = [
+        "diff_lower_class",
+        "diff_middle_class",
+        "lower_x_middle",
+        "percent_change_WPUSI012011",
+        "diff_RCMFLOORIGLOANSIZEPCT50",
+    ]
+    X = sm.add_constant(reg_df[feature_cols])
+    y = reg_df["diff_housing_prices"]
+
+    model = sm.OLS(y, X).fit()
+    print(
+        "\n=== REGRESSION: INCOME SHIFTS + WPUSI012011 + 50TH PCT LOAN SIZE "
+        f"(NO HOUST1F, n = {len(reg_df)}) ==="
+    )
+    print(model.summary())
+    return model
+
+
+def regression_mspus_onto_loan(mspus, loan_size):
+    """Regress annual MSPUS onto median originated loan size (RCMFLOORIGLOANSIZEPCT50).
+
+    Follows the Single Responsibility Principle (SRP): merges annual MSPUS and
+    RCMFLOORIGLOANSIZEPCT50 on ``year``, drops missing rows, fits OLS, and
+    returns the fitted statsmodels result.
+
+    Parameters
+    ----------
+    mspus : pd.DataFrame
+        Annual MSPUS DataFrame with columns ``year`` and ``MSPUS``.
+    loan_size : pd.DataFrame
+        Annual RCMFLOORIGLOANSIZEPCT50 DataFrame with columns ``year`` and
+        ``RCMFLOORIGLOANSIZEPCT50``.
+
+    Returns
+    -------
+    statsmodels.regression.linear_model.RegressionResultsWrapper
+        Fitted statsmodels OLS result object.
+    """
+    reg_df = (
+        mspus[["year", "MSPUS"]]
+        .merge(loan_size[["year", "RCMFLOORIGLOANSIZEPCT50"]], on="year", how="inner")
+        .sort_values("year", ascending=True)
+        .dropna()
+        .reset_index(drop=True)
+    )
+
+    X = sm.add_constant(reg_df[["RCMFLOORIGLOANSIZEPCT50"]])
+    y = reg_df["MSPUS"]
+
+    model = sm.OLS(y, X).fit()
+    print(f"\n=== REGRESSION: RCMFLOORIGLOANSIZEPCT50 ~ MSPUS (n = {len(reg_df)}) ===")
+    print(model.summary())
+    return model
+
 def refit_with_newey_west(model, label="MODEL", maxlags=2):
     """Refit an existing statsmodels OLS result using Newey-West (HAC) standard errors.
 
@@ -928,6 +1183,9 @@ if __name__ == "__main__":
     unrate = import_UNRATE()
     hsn1f = import_HSN1F()
     wpusi = import_WPUSI012011()
+    mehoinusa672n = import_MEHOINUSA672N()
+    mehoinusa646n = import_MEHOINUSA646N()
+    loan_size = import_RCMFLOORIGLOANSIZEPCT50()
 
     multiple_regression(dhp, hid, m30us)
     regression_with_upgrade_dummy(dhp, hid, m30us)
@@ -942,6 +1200,20 @@ if __name__ == "__main__":
         label="INCOME SHIFTS + WPUSI012011 (NO HOUST1F)",
         maxlags=2,
     )
+    wpusi_loan_model = regression_with_wpusi_and_loan(dhp, hid, wpusi, loan_size)
+    refit_with_newey_west(
+        wpusi_loan_model,
+        label="INCOME SHIFTS + WPUSI012011 + 50TH PCT LOAN SIZE (NO HOUST1F)",
+        maxlags=2,
+    )
+    mspus_loan_model = regression_mspus_onto_loan(df3, loan_size)
+    refit_with_newey_west(
+        mspus_loan_model,
+        label="RCMFLOORIGLOANSIZEPCT50 ~ MSPUS",
+        maxlags=2,
+    )
 
-    plot_housing_and_shift_regimes(hsn1f, houst1f, df3, hid)
+    plot_housing_and_shift_regimes(
+        hsn1f, houst1f, df3, hid, mehoinusa672n, mehoinusa646n, loan_size
+    )
     # cost to build a home
