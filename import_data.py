@@ -1121,7 +1121,45 @@ def regression_mspus_onto_loan(mspus, loan_size):
     y = reg_df["MSPUS"]
 
     model = sm.OLS(y, X).fit()
-    print(f"\n=== REGRESSION: RCMFLOORIGLOANSIZEPCT50 ~ MSPUS (n = {len(reg_df)}) ===")
+    print(f"\n=== REGRESSION: MSPUS ~ RCMFLOORIGLOANSIZEPCT50 (n = {len(reg_df)}) ===")
+    print(model.summary())
+    return model
+
+
+def regression_loan_onto_houst1f(loan_size, houst1f):
+    """Regress annual median originated loan size (RCMFLOORIGLOANSIZEPCT50) onto HOUST1F.
+
+    Follows the Single Responsibility Principle (SRP): merges annual
+    RCMFLOORIGLOANSIZEPCT50 and HOUST1F on ``year``, drops missing rows, fits
+    OLS, and returns the fitted statsmodels result.
+
+    Parameters
+    ----------
+    loan_size : pd.DataFrame
+        Annual RCMFLOORIGLOANSIZEPCT50 DataFrame with columns ``year`` and
+        ``RCMFLOORIGLOANSIZEPCT50``.
+    houst1f : pd.DataFrame
+        Annual single-family housing starts DataFrame with columns ``year`` and
+        ``HOUST1F``.
+
+    Returns
+    -------
+    statsmodels.regression.linear_model.RegressionResultsWrapper
+        Fitted statsmodels OLS result object.
+    """
+    reg_df = (
+        loan_size[["year", "RCMFLOORIGLOANSIZEPCT50"]]
+        .merge(houst1f[["year", "HOUST1F"]], on="year", how="inner")
+        .sort_values("year", ascending=True)
+        .dropna()
+        .reset_index(drop=True)
+    )
+
+    X = sm.add_constant(reg_df[["HOUST1F"]])
+    y = reg_df["RCMFLOORIGLOANSIZEPCT50"]
+
+    model = sm.OLS(y, X).fit()
+    print(f"\n=== REGRESSION: HOUST1F ~ RCMFLOORIGLOANSIZEPCT50 (n = {len(reg_df)}) ===")
     print(model.summary())
     return model
 
@@ -1153,6 +1191,54 @@ def refit_with_newey_west(model, label="MODEL", maxlags=2):
     print(f"\n=== {label} (NEWEY-WEST HAC, maxlags={maxlags}) ===")
     print(hac_model.summary())
     return hac_model
+
+
+def save_regression_summary_png(model, filename, title=None, dpi=200):
+    """Render a statsmodels regression summary table to a PNG image.
+
+    Follows the Single Responsibility Principle (SRP): accepts any fitted
+    statsmodels result (standard OLS or HAC/Newey-West) and saves its
+    text summary as a clean monospace PNG.
+
+    Parameters
+    ----------
+    model : statsmodels.regression.linear_model.RegressionResultsWrapper
+        Fitted statsmodels result object.
+    filename : str
+        Output PNG path (e.g. ``"reg_mspus_loan_hac.png"``).
+    title : str, optional
+        Header text displayed above the summary table.
+    dpi : int, default 200
+        Output image resolution.
+    """
+    summary_text = model.summary().as_text()
+    full_text = f"{title}\n\n{summary_text}" if title else summary_text
+
+    lines = full_text.splitlines()
+    n_lines = len(lines)
+    max_cols = max(len(line) for line in lines)
+
+    fig_w = max(8.0, max_cols * 0.085)
+    fig_h = max(3.5, n_lines * 0.21)
+
+    fig, ax = plt.subplots(figsize=(fig_w, fig_h))
+    fig.patch.set_facecolor("white")
+    ax.set_axis_off()
+    ax.text(
+        0.01,
+        0.99,
+        full_text,
+        transform=ax.transAxes,
+        fontfamily="monospace",
+        fontsize=9.5,
+        va="top",
+        ha="left",
+        color="#111827",
+    )
+
+    plt.savefig(filename, dpi=dpi, bbox_inches="tight", pad_inches=0.25, facecolor="white")
+    plt.close(fig)
+    print(f"Saved regression summary image to {filename}")
 
 if __name__ == "__main__":
     df1 = import_share_agg_income_received_by_household_income_quintile()
@@ -1207,10 +1293,26 @@ if __name__ == "__main__":
         maxlags=2,
     )
     mspus_loan_model = regression_mspus_onto_loan(df3, loan_size)
-    refit_with_newey_west(
+    mspus_loan_hac = refit_with_newey_west(
         mspus_loan_model,
-        label="RCMFLOORIGLOANSIZEPCT50 ~ MSPUS",
+        label="MSPUS ~ RCMFLOORIGLOANSIZEPCT50",
         maxlags=2,
+    )
+    save_regression_summary_png(
+        mspus_loan_hac,
+        "reg_mspus_loan_hac.png",
+        title="MSPUS ~ RCMFLOORIGLOANSIZEPCT50 — Newey-West HAC (maxlags=2)",
+    )
+    loan_houst1f_model = regression_loan_onto_houst1f(loan_size, houst1f)
+    loan_houst1f_hac = refit_with_newey_west(
+        loan_houst1f_model,
+        label="RCMFLOORIGLOANSIZEPCT50 ~ HOUST1F",
+        maxlags=2,
+    )
+    save_regression_summary_png(
+        loan_houst1f_hac,
+        "reg_loan_houst1f_hac.png",
+        title="RCMFLOORIGLOANSIZEPCT50 ~ HOUST1F — Newey-West HAC (maxlags=2)",
     )
 
     plot_housing_and_shift_regimes(
