@@ -58,6 +58,10 @@ If home prices continue climbing sharply during decades when the middle-class sh
   - `RCMFLOORIGLOANSIZEPCT50` covers **originated** (closed) first-lien loans at large FR Y-14M banks rather than all lenders or unclosed approvals, and has partial years at both ends (`2012`: Q3–Q4; `2026`: Q1–Q2).
   - Adding `RCMFLOORIGLOANSIZEPCT50` sharply shrinks the annual sample (diffs begin in `2013`), leaving few degrees of freedom in the multivariate model; home prices and loan sizes also move together (simultaneity), and level regressions on upward-trending dollar series risk spurious high $R^2$ (quarterly data or year-over-year diffs are useful follow-up checks).
 
+## Visualization
+
+![New Home Sales (HSN1F), Single-Family Starts (HOUST1F), Prices (MSPUS), Median Household Income (Real & Nominal), and Median Originated Mortgage with Income Shift Pattern Signals](housing_shift_regimes.png)
+
 ## Sources
 
 - **Mankiw & Weil (1989)** — *"The Baby Boom, the Baby Bust, and the Housing Market"* (the classic paper behind the demographic demand-saturation hypothesis).
