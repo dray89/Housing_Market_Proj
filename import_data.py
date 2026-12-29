@@ -1281,10 +1281,15 @@ if __name__ == "__main__":
     run_regressions_with_cpi(dhp, hid, m30us, houst1f, cpi)
     regression_with_wpusi(dhp, hid, houst1f, wpusi)
     wpusi_only_model = regression_with_wpusi_only(dhp, hid, wpusi)
-    refit_with_newey_west(
+    wpusi_only_hac = refit_with_newey_west(
         wpusi_only_model,
         label="INCOME SHIFTS + WPUSI012011 (NO HOUST1F)",
         maxlags=2,
+    )
+    save_regression_summary_png(
+        wpusi_only_hac,
+        "reg_wpusi_only_hac.png",
+        title="INCOME SHIFTS + WPUSI012011 (NO HOUST1F) — Newey-West HAC (maxlags=2)",
     )
     wpusi_loan_model = regression_with_wpusi_and_loan(dhp, hid, wpusi, loan_size)
     refit_with_newey_west(

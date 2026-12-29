@@ -54,7 +54,7 @@ If home prices continue climbing sharply during decades when the middle-class sh
   - `prepare_wpusi_loan_dataset()` and `regression_with_wpusi_and_loan()` extend the `INCOME SHIFTS + WPUSI012011 (NO HOUST1F)` OLS model by adding `diff_RCMFLOORIGLOANSIZEPCT50`.
   - `regression_mspus_onto_loan()` runs a bivariate OLS regression of annual `MSPUS` onto `RCMFLOORIGLOANSIZEPCT50` (`MSPUS ~ RCMFLOORIGLOANSIZEPCT50`; swapped so `MSPUS` is the dependent variable and loan size is the independent variable).
   - `regression_loan_onto_houst1f()` runs a bivariate OLS regression of annual `RCMFLOORIGLOANSIZEPCT50` (dependent) onto `HOUST1F` (independent).
-- **Saved regression summary PNGs:** Added `save_regression_summary_png()` to render `statsmodels` summary tables as monospace PNGs (`reg_mspus_loan_hac.png` and `reg_loan_houst1f_hac.png`).
+- **Saved regression summary PNGs:** Added `save_regression_summary_png()` to render `statsmodels` summary tables as monospace PNGs (`reg_wpusi_only_hac.png`, `reg_mspus_loan_hac.png`, and `reg_loan_houst1f_hac.png`).
 - **Caveats to keep in mind:**
   - `MEHOINUSA672N` is in **real 2025 C-CPI-U dollars**, whereas `MSPUS` and `MEHOINUSA646N` are in **nominal dollars**, so comparing them directly on the same axis mixes adjusted and unadjusted series.
   - `RCMFLOORIGLOANSIZEPCT50` covers **originated** (closed) first-lien loans at large FR Y-14M banks rather than all lenders or unclosed approvals, and has partial years at both ends (`2012`: Q3–Q4; `2026`: Q1–Q2).
@@ -65,6 +65,8 @@ If home prices continue climbing sharply during decades when the middle-class sh
 ![New Home Sales (HSN1F), Single-Family Starts (HOUST1F), Prices (MSPUS), Median Household Income (Real & Nominal), and Median Originated Mortgage with Income Shift Pattern Signals](housing_shift_regimes.png)
 
 ### Regression Results (Newey-West HAC, `maxlags=2`)
+
+![INCOME SHIFTS + WPUSI012011 (NO HOUST1F) Newey-West HAC Regression Results](reg_wpusi_only_hac.png)
 
 ![MSPUS ~ RCMFLOORIGLOANSIZEPCT50 Newey-West HAC Regression Results](reg_mspus_loan_hac.png)
 
